@@ -50,6 +50,21 @@ add_library(spectrum_display
 target_include_directories(spectrum_display PUBLIC include PRIVATE src)
 target_link_libraries(spectrum_display PUBLIC spectrum_core SDL3::SDL3)
 
+add_library(spectrum_app
+    src/app/application.cpp
+)
+target_include_directories(spectrum_app PUBLIC include PRIVATE src)
+target_link_libraries(spectrum_app PUBLIC spectrum_core)
+
+add_executable(realtime-spectrum-analyser src/main.cpp)
+target_include_directories(realtime-spectrum-analyser PRIVATE include src)
+target_link_libraries(realtime-spectrum-analyser PRIVATE
+    spectrum_app
+    spectrum_display
+    spectrum_core
+    miniaudio
+)
+
 if(BUILD_TESTING)
     add_executable(config_test tests/config_test.cpp)
     target_link_libraries(config_test PRIVATE spectrum_core)
@@ -89,4 +104,9 @@ if(BUILD_TESTING)
     target_link_libraries(sdl_view_smoke_test PRIVATE spectrum_display)
     add_test(NAME display_smoke_test COMMAND sdl_view_smoke_test)
     set_tests_properties(display_smoke_test PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+
+    add_executable(application_test tests/application_test.cpp)
+    target_include_directories(application_test PRIVATE include src)
+    target_link_libraries(application_test PRIVATE spectrum_app)
+    add_test(NAME application_test COMMAND application_test)
 endif()

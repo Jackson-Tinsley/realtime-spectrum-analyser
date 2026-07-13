@@ -3,6 +3,7 @@
 #include "spectrum/diagnostics.hpp"
 #include "spectrum/frequency_mapper.hpp"
 #include "spectrum/spectrum_frame.hpp"
+#include "spectrum/spectrum_view.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -12,7 +13,7 @@
 
 namespace spectrum {
 
-class SdlSpectrumView {
+class SdlSpectrumView final : public SpectrumView {
 public:
     explicit SdlSpectrumView(int width = 1000, int height = 600,
                              bool hidden = false);
@@ -21,9 +22,9 @@ public:
     SdlSpectrumView(const SdlSpectrumView&) = delete;
     SdlSpectrumView& operator=(const SdlSpectrumView&) = delete;
 
-    [[nodiscard]] bool poll();
+    [[nodiscard]] bool poll() override;
     [[nodiscard]] std::optional<std::string> render(
-        const SpectrumFrame* frame, const Diagnostics& diagnostics);
+        const SpectrumFrame* frame, const Diagnostics& diagnostics) override;
 
 private:
     SDL_Window* window_{};

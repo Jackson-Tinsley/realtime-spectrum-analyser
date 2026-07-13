@@ -56,6 +56,7 @@ int main() {
         constexpr float tone_hz = 441.0F;
         MathWorker worker{sample_rate, fft_size};
         worker.start();
+        assert(worker.idle());
 
         std::uint64_t sequence = 0;
         for (std::size_t offset = 0; offset < fft_size; offset += AudioBlock::capacity) {
@@ -71,6 +72,7 @@ int main() {
             }
             assert(worker.enqueue(block));
         }
+        assert(!worker.idle());
 
         SpectrumFrame frame;
         const auto deadline = std::chrono::steady_clock::now() +
@@ -80,6 +82,10 @@ int main() {
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
         }
         assert(!frame.magnitudes_db.empty());
+        while (!worker.idle() && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::yield();
+        }
+        assert(worker.idle());
         const auto peak = static_cast<std::size_t>(std::distance(
             frame.magnitudes_db.begin(),
             std::max_element(frame.magnitudes_db.begin(),

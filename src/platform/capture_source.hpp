@@ -33,6 +33,7 @@ private:
     PublishBlock publish_;
     std::uint64_t sequence_{};
     std::atomic<bool> initialized_{false};
+    std::atomic<bool> started_{false};
     std::atomic<bool> finished_{false};
 };
 

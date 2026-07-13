@@ -5,6 +5,7 @@
 #include "spectrum/spsc_queue.hpp"
 
 #include <condition_variable>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -23,6 +24,7 @@ public:
     void start();
     [[nodiscard]] bool enqueue(const AudioBlock& block) noexcept;
     [[nodiscard]] bool try_pop_latest(SpectrumFrame& frame) noexcept;
+    [[nodiscard]] bool idle() const noexcept;
     void request_stop() noexcept;
     void join();
 
@@ -35,6 +37,8 @@ private:
     SpectrumAnalyser analyser_;
     SpscQueue<AudioBlock, 8> input_;
     SpscQueue<SpectrumFrame, 3> output_;
+    std::atomic<std::uint64_t> accepted_blocks_{};
+    std::atomic<std::uint64_t> processed_blocks_{};
     std::mutex wake_mutex_;
     std::condition_variable_any wake_condition_;
     std::jthread thread_;

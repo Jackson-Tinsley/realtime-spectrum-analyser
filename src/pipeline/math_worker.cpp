@@ -22,11 +22,21 @@ void MathWorker::start() {
 }
 
 bool MathWorker::enqueue(const AudioBlock& block) noexcept {
+    const auto dropped_before = input_.dropped();
+    accepted_blocks_.fetch_add(1, std::memory_order_release);
     const auto pushed = input_.try_push(block);
+    if (!pushed || input_.dropped() != dropped_before) {
+        accepted_blocks_.fetch_sub(1, std::memory_order_release);
+    }
     if (pushed) {
         wake_condition_.notify_one();
     }
     return pushed;
+}
+
+bool MathWorker::idle() const noexcept {
+    return processed_blocks_.load(std::memory_order_acquire) >=
+           accepted_blocks_.load(std::memory_order_acquire);
 }
 
 bool MathWorker::try_pop_latest(SpectrumFrame& frame) noexcept {
@@ -72,6 +82,7 @@ void MathWorker::run(const std::stop_token stop_token) {
                     auto copy = frame;
                     static_cast<void>(output_.try_push(std::move(copy)));
                 });
+            processed_blocks_.fetch_add(1, std::memory_order_release);
             continue;
         }
 

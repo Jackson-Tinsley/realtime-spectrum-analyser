@@ -4,25 +4,13 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <stdexcept>
 
 namespace spectrum {
 
 CaptureSource::CaptureSource(MiniaudioContext& context,
                              std::string device_selector)
-    : context_(context), selector_(std::move(device_selector)) {}
-
-CaptureSource::~CaptureSource() {
-    request_stop();
-    if (initialized_.load(std::memory_order_acquire)) {
-        ma_device_uninit(&device_);
-    }
-}
-
-std::optional<std::string> CaptureSource::start(PublishBlock publish) {
-    if (initialized_.load(std::memory_order_acquire)) {
-        return "capture source is already initialized";
-    }
-
+    : context_(context), selector_(std::move(device_selector)) {
     ma_device_id selected_id{};
     const ma_device_id* selected = nullptr;
     if (!selector_.empty()) {
@@ -33,7 +21,7 @@ std::optional<std::string> CaptureSource::start(PublishBlock publish) {
         if (ma_context_get_devices(context_.native_handle(), &playback_devices,
                                    &playback_count, &capture_devices,
                                    &capture_count) != MA_SUCCESS) {
-            return "could not enumerate capture devices";
+            throw std::runtime_error{"could not enumerate capture devices"};
         }
         for (ma_uint32 index = 0; index < capture_count; ++index) {
             if (selector_ == capture_devices[index].name ||
@@ -44,7 +32,7 @@ std::optional<std::string> CaptureSource::start(PublishBlock publish) {
             }
         }
         if (selected == nullptr) {
-            return "capture device was not found: " + selector_;
+            throw std::runtime_error{"capture device was not found: " + selector_};
         }
     }
 
@@ -56,25 +44,37 @@ std::optional<std::string> CaptureSource::start(PublishBlock publish) {
     config.dataCallback = &CaptureSource::data_callback;
     config.pUserData = this;
     if (ma_device_init(context_.native_handle(), &config, &device_) != MA_SUCCESS) {
-        return "could not initialize capture device";
+        throw std::runtime_error{"could not initialize capture device"};
     }
-
-    publish_ = std::move(publish);
     format_ = {device_.sampleRate,
                static_cast<std::uint16_t>(device_.capture.channels),
                SampleEncoding::Signed16};
     initialized_.store(true, std::memory_order_release);
+}
+
+CaptureSource::~CaptureSource() {
+    request_stop();
+    if (initialized_.load(std::memory_order_acquire)) {
+        ma_device_uninit(&device_);
+    }
+}
+
+std::optional<std::string> CaptureSource::start(PublishBlock publish) {
+    if (started_.load(std::memory_order_acquire)) {
+        return "capture source is already running";
+    }
+
+    publish_ = std::move(publish);
     finished_.store(false, std::memory_order_release);
     if (ma_device_start(&device_) != MA_SUCCESS) {
-        ma_device_uninit(&device_);
-        initialized_.store(false, std::memory_order_release);
         return "could not start capture device";
     }
+    started_.store(true, std::memory_order_release);
     return std::nullopt;
 }
 
 void CaptureSource::request_stop() noexcept {
-    if (initialized_.load(std::memory_order_acquire)) {
+    if (started_.exchange(false, std::memory_order_acq_rel)) {
         ma_device_stop(&device_);
         finished_.store(true, std::memory_order_release);
     }
