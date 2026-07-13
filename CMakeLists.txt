@@ -10,6 +10,7 @@ include(CTest)
 
 add_library(spectrum_core
     src/app/config.cpp
+    src/audio/pcm_converter.cpp
 )
 target_include_directories(spectrum_core PUBLIC include)
 
@@ -17,4 +18,8 @@ if(BUILD_TESTING)
     add_executable(config_test tests/config_test.cpp)
     target_link_libraries(config_test PRIVATE spectrum_core)
     add_test(NAME config_test COMMAND config_test)
+
+    add_executable(pcm_converter_test tests/pcm_converter_test.cpp)
+    target_link_libraries(pcm_converter_test PRIVATE spectrum_core)
+    add_test(NAME pcm_converter_test COMMAND pcm_converter_test)
 endif()
