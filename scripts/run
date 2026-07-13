@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cmake --build "$ROOT/build" --target realtime-spectrum-analyser
+exec "$ROOT/build/realtime-spectrum-analyser" "$@"
