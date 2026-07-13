@@ -1,0 +1,84 @@
+#include "spectrum/math_worker.hpp"
+
+#include <chrono>
+#include <stdexcept>
+
+namespace spectrum {
+
+MathWorker::MathWorker(const std::uint32_t sample_rate,
+                       const std::size_t fft_size)
+    : analyser_(sample_rate, fft_size) {}
+
+MathWorker::~MathWorker() {
+    request_stop();
+    join();
+}
+
+void MathWorker::start() {
+    if (thread_.joinable()) {
+        throw std::logic_error{"Math worker is already running"};
+    }
+    thread_ = std::jthread{[this](const std::stop_token token) { run(token); }};
+}
+
+bool MathWorker::enqueue(const AudioBlock& block) noexcept {
+    const auto pushed = input_.try_push(block);
+    if (pushed) {
+        wake_condition_.notify_one();
+    }
+    return pushed;
+}
+
+bool MathWorker::try_pop_latest(SpectrumFrame& frame) noexcept {
+    SpectrumFrame candidate;
+    if (!output_.try_pop(candidate)) {
+        return false;
+    }
+    frame = std::move(candidate);
+    while (output_.try_pop(candidate)) {
+        frame = std::move(candidate);
+    }
+    return true;
+}
+
+void MathWorker::request_stop() noexcept {
+    if (thread_.joinable()) {
+        thread_.request_stop();
+        wake_condition_.notify_all();
+    }
+}
+
+void MathWorker::join() {
+    if (thread_.joinable()) {
+        thread_.join();
+    }
+}
+
+std::uint64_t MathWorker::dropped_audio_blocks() const noexcept {
+    return input_.dropped();
+}
+
+std::uint64_t MathWorker::dropped_spectrum_frames() const noexcept {
+    return output_.dropped();
+}
+
+void MathWorker::run(const std::stop_token stop_token) {
+    AudioBlock block;
+    while (!stop_token.stop_requested()) {
+        if (input_.try_pop(block)) {
+            analyser_.push(
+                std::span<const float>{block.samples.data(), block.size},
+                [this](const SpectrumFrame& frame) {
+                    auto copy = frame;
+                    static_cast<void>(output_.try_push(std::move(copy)));
+                });
+            continue;
+        }
+
+        std::unique_lock lock{wake_mutex_};
+        wake_condition_.wait_for(lock, stop_token, std::chrono::milliseconds{5},
+                                 [] { return false; });
+    }
+}
+
+}  // namespace spectrum
