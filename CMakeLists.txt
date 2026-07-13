@@ -11,6 +11,7 @@ include(CTest)
 add_library(spectrum_core
     src/app/config.cpp
     src/audio/pcm_converter.cpp
+    src/dsp/blackman_harris.cpp
 )
 target_include_directories(spectrum_core PUBLIC include)
 
@@ -22,4 +23,8 @@ if(BUILD_TESTING)
     add_executable(pcm_converter_test tests/pcm_converter_test.cpp)
     target_link_libraries(pcm_converter_test PRIVATE spectrum_core)
     add_test(NAME pcm_converter_test COMMAND pcm_converter_test)
+
+    add_executable(window_test tests/window_test.cpp)
+    target_link_libraries(window_test PRIVATE spectrum_core)
+    add_test(NAME window_test COMMAND window_test)
 endif()
