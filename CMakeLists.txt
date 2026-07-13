@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 
+if(POLICY CMP0219)
+    cmake_policy(SET CMP0219 NEW)
+endif()
+
 project(realtime_spectrum_analyser VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -13,6 +17,16 @@ set(MINIAUDIO_NO_LIBVORBIS ON CACHE BOOL "" FORCE)
 set(MINIAUDIO_NO_LIBOPUS ON CACHE BOOL "" FORCE)
 set(MINIAUDIO_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(miniaudio)
+set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_AUDIO OFF CACHE BOOL "" FORCE)
+set(SDL_X11_XSCRNSAVER OFF CACHE BOOL "" FORCE)
+set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+set(CMAKE_POLICY_DEFAULT_CMP0219 NEW)
+FetchContent_MakeAvailable(SDL3)
 
 add_library(spectrum_core
     src/app/config.cpp
@@ -29,6 +43,12 @@ add_library(spectrum_core
 target_include_directories(spectrum_core PUBLIC include)
 target_include_directories(spectrum_core PRIVATE src)
 target_link_libraries(spectrum_core PRIVATE miniaudio)
+
+add_library(spectrum_display
+    src/display/sdl_spectrum_view.cpp
+)
+target_include_directories(spectrum_display PUBLIC include PRIVATE src)
+target_link_libraries(spectrum_display PUBLIC spectrum_core SDL3::SDL3)
 
 if(BUILD_TESTING)
     add_executable(config_test tests/config_test.cpp)
@@ -63,4 +83,10 @@ if(BUILD_TESTING)
     target_link_libraries(wav_source_test PRIVATE spectrum_core miniaudio)
     target_include_directories(wav_source_test PRIVATE src)
     add_test(NAME wav_source_test COMMAND wav_source_test)
+
+    add_executable(sdl_view_smoke_test tests/sdl_view_smoke_test.cpp)
+    target_include_directories(sdl_view_smoke_test PRIVATE include src)
+    target_link_libraries(sdl_view_smoke_test PRIVATE spectrum_display)
+    add_test(NAME display_smoke_test COMMAND sdl_view_smoke_test)
+    set_tests_properties(display_smoke_test PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 endif()
