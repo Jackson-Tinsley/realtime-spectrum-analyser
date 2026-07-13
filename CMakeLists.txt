@@ -12,6 +12,7 @@ add_library(spectrum_core
     src/app/config.cpp
     src/audio/pcm_converter.cpp
     src/dsp/blackman_harris.cpp
+    src/dsp/radix2_fft.cpp
 )
 target_include_directories(spectrum_core PUBLIC include)
 
@@ -27,4 +28,8 @@ if(BUILD_TESTING)
     add_executable(window_test tests/window_test.cpp)
     target_link_libraries(window_test PRIVATE spectrum_core)
     add_test(NAME window_test COMMAND window_test)
+
+    add_executable(fft_test tests/fft_test.cpp)
+    target_link_libraries(fft_test PRIVATE spectrum_core)
+    add_test(NAME fft_test COMMAND fft_test)
 endif()
