@@ -1,0 +1,35 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Dependencies and virtual environments
+node_modules/
+vendor/
+.venv/
+venv/
+
+# Build output
+build/
+dist/
+target/
+coverage/
+
+# Caches and temporary files
+.cache/
+.superpowers/
+tmp/
+*.log
+__pycache__/
+*.py[cod]
+
+# Local runtime databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
