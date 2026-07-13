@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(realtime_spectrum_analyser VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(CTest)
+
+add_library(spectrum_core
+    src/app/config.cpp
+)
+target_include_directories(spectrum_core PUBLIC include)
+
+if(BUILD_TESTING)
+    add_executable(config_test tests/config_test.cpp)
+    target_link_libraries(config_test PRIVATE spectrum_core)
+    add_test(NAME config_test COMMAND config_test)
+endif()

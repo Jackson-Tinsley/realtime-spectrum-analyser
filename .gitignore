@@ -11,6 +11,7 @@ venv/
 
 # Build output
 build/
+build-*/
 dist/
 target/
 coverage/
