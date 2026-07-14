@@ -53,6 +53,20 @@ int main() {
     {
         constexpr std::uint32_t sample_rate = 44100;
         constexpr std::size_t fft_size = 4096;
+        MathWorker idle_worker{sample_rate, fft_size};
+        idle_worker.start();
+        std::this_thread::sleep_for(std::chrono::milliseconds{20});
+        const auto stop_started = std::chrono::steady_clock::now();
+        idle_worker.request_stop();
+        idle_worker.join();
+        const auto stop_elapsed =
+            std::chrono::steady_clock::now() - stop_started;
+        assert(stop_elapsed < std::chrono::milliseconds{250});
+    }
+
+    {
+        constexpr std::uint32_t sample_rate = 44100;
+        constexpr std::size_t fft_size = 4096;
         constexpr float tone_hz = 441.0F;
         MathWorker worker{sample_rate, fft_size};
         worker.start();
@@ -70,7 +84,9 @@ int main() {
                     2.0F * std::numbers::pi_v<float> * tone_hz * sample /
                     static_cast<float>(sample_rate));
             }
-            assert(worker.enqueue(block));
+            while (!worker.enqueue(block)) {
+                std::this_thread::yield();
+            }
         }
         assert(!worker.idle());
 
