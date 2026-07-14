@@ -32,16 +32,17 @@ public:
     [[nodiscard]] std::uint64_t dropped_spectrum_frames() const noexcept;
 
 private:
-    void run(std::stop_token stop_token);
+    void run();
 
     SpectrumAnalyser analyser_;
     SpscQueue<AudioBlock, 8> input_;
     SpscQueue<SpectrumFrame, 3> output_;
     std::atomic<std::uint64_t> accepted_blocks_{};
     std::atomic<std::uint64_t> processed_blocks_{};
+    std::atomic<bool> stop_requested_{false};
     std::mutex wake_mutex_;
     std::condition_variable_any wake_condition_;
-    std::jthread thread_;
+    std::thread thread_;
 };
 
 }  // namespace spectrum

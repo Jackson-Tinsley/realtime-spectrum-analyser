@@ -1,0 +1,15 @@
+if(NOT DEFINED SOURCE_FILES)
+    message(FATAL_ERROR "SOURCE_FILES is required")
+endif()
+
+string(REPLACE "|" ";" source_files "${SOURCE_FILES}")
+foreach(source_file IN LISTS source_files)
+    file(READ "${source_file}" source_text)
+    foreach(forbidden IN ITEMS "std::jthread" "std::stop_token")
+        string(FIND "${source_text}" "${forbidden}" position)
+        if(NOT position EQUAL -1)
+            message(FATAL_ERROR
+                    "${source_file} uses unavailable API: ${forbidden}")
+        endif()
+    endforeach()
+endforeach()

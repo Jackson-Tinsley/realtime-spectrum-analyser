@@ -18,7 +18,8 @@ void MathWorker::start() {
     if (thread_.joinable()) {
         throw std::logic_error{"Math worker is already running"};
     }
-    thread_ = std::jthread{[this](const std::stop_token token) { run(token); }};
+    stop_requested_.store(false, std::memory_order_release);
+    thread_ = std::thread{[this] { run(); }};
 }
 
 bool MathWorker::enqueue(const AudioBlock& block) noexcept {
@@ -52,10 +53,8 @@ bool MathWorker::try_pop_latest(SpectrumFrame& frame) noexcept {
 }
 
 void MathWorker::request_stop() noexcept {
-    if (thread_.joinable()) {
-        thread_.request_stop();
-        wake_condition_.notify_all();
-    }
+    stop_requested_.store(true, std::memory_order_release);
+    wake_condition_.notify_all();
 }
 
 void MathWorker::join() {
@@ -72,9 +71,9 @@ std::uint64_t MathWorker::dropped_spectrum_frames() const noexcept {
     return output_.dropped();
 }
 
-void MathWorker::run(const std::stop_token stop_token) {
+void MathWorker::run() {
     AudioBlock block;
-    while (!stop_token.stop_requested()) {
+    while (!stop_requested_.load(std::memory_order_acquire)) {
         if (input_.try_pop(block)) {
             analyser_.push(
                 std::span<const float>{block.samples.data(), block.size},
@@ -87,8 +86,9 @@ void MathWorker::run(const std::stop_token stop_token) {
         }
 
         std::unique_lock lock{wake_mutex_};
-        wake_condition_.wait_for(lock, stop_token, std::chrono::milliseconds{5},
-                                 [] { return false; });
+        wake_condition_.wait_for(
+            lock, std::chrono::milliseconds{5},
+            [this] { return stop_requested_.load(std::memory_order_acquire); });
     }
 }
 

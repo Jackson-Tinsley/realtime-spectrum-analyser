@@ -89,6 +89,12 @@ if(BUILD_TESTING)
     add_executable(pipeline_test tests/pipeline_test.cpp)
     target_link_libraries(pipeline_test PRIVATE spectrum_core)
     add_test(NAME pipeline_test COMMAND pipeline_test)
+    add_test(
+        NAME portable_math_thread_api_test
+        COMMAND ${CMAKE_COMMAND}
+                -DSOURCE_FILES=${CMAKE_CURRENT_SOURCE_DIR}/include/spectrum/math_worker.hpp|${CMAKE_CURRENT_SOURCE_DIR}/src/pipeline/math_worker.cpp
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_thread_api_test.cmake
+    )
 
     add_executable(frequency_mapper_test tests/frequency_mapper_test.cpp)
     target_link_libraries(frequency_mapper_test PRIVATE spectrum_core)
