@@ -104,6 +104,12 @@ if(BUILD_TESTING)
     target_link_libraries(wav_source_test PRIVATE spectrum_core miniaudio)
     target_include_directories(wav_source_test PRIVATE src)
     add_test(NAME wav_source_test COMMAND wav_source_test)
+    add_test(
+        NAME portable_wav_thread_api_test
+        COMMAND ${CMAKE_COMMAND}
+                -DSOURCE_FILES=${CMAKE_CURRENT_SOURCE_DIR}/src/platform/wav_source.hpp|${CMAKE_CURRENT_SOURCE_DIR}/src/platform/wav_source.cpp
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_thread_api_test.cmake
+    )
 
     add_executable(sdl_view_smoke_test tests/sdl_view_smoke_test.cpp)
     target_include_directories(sdl_view_smoke_test PRIVATE include src)

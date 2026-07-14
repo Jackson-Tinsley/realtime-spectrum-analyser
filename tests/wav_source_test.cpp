@@ -4,10 +4,12 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -23,14 +25,13 @@ void write_u32(std::ofstream& output, std::uint32_t value) {
     write_u16(output, static_cast<std::uint16_t>(value >> 16U));
 }
 
-std::filesystem::path write_test_wav() {
-    constexpr std::uint32_t sample_rate = 44100;
-    constexpr std::uint32_t frames = 4410;
+std::filesystem::path write_test_wav(const std::string_view name,
+                                     const std::uint32_t sample_rate,
+                                     const std::uint32_t frames) {
     constexpr std::uint16_t channels = 2;
     constexpr std::uint16_t bits = 16;
-    constexpr std::uint32_t data_bytes = frames * channels * (bits / 8);
-    const auto path = std::filesystem::temp_directory_path() /
-                      "realtime-spectrum-analyser-test.wav";
+    const auto data_bytes = frames * channels * (bits / 8);
+    const auto path = std::filesystem::temp_directory_path() / name;
     std::ofstream output{path, std::ios::binary | std::ios::trunc};
     output.write("RIFF", 4);
     write_u32(output, 36 + data_bytes);
@@ -55,7 +56,8 @@ std::filesystem::path write_test_wav() {
 
 int main() {
     using namespace spectrum;
-    const auto path = write_test_wav();
+    const auto path = write_test_wav(
+        "realtime-spectrum-analyser-test.wav", 44100, 4410);
     WavSource source{path.string()};
     assert(source.format().sample_rate == 44100);
     assert(source.format().channels == 2);
@@ -87,4 +89,35 @@ int main() {
     assert(elapsed < std::chrono::milliseconds{500});
     assert(source.finished());
     std::filesystem::remove(path);
+
+    const auto slow_path = write_test_wav(
+        "realtime-spectrum-analyser-stop-test.wav", 1000,
+        static_cast<std::uint32_t>(AudioBlock::capacity * 2));
+    {
+        WavSource slow_source{slow_path.string()};
+        std::mutex published_mutex;
+        std::condition_variable published_condition;
+        bool published = false;
+        const auto slow_error = slow_source.start([&](const AudioBlock&) {
+            {
+                std::scoped_lock lock{published_mutex};
+                published = true;
+            }
+            published_condition.notify_one();
+        });
+        assert(!slow_error.has_value());
+        {
+            std::unique_lock lock{published_mutex};
+            assert(published_condition.wait_for(
+                lock, std::chrono::seconds{2}, [&] { return published; }));
+        }
+        const auto stop_started = std::chrono::steady_clock::now();
+        slow_source.request_stop();
+        slow_source.join();
+        const auto stop_elapsed =
+            std::chrono::steady_clock::now() - stop_started;
+        assert(stop_elapsed < std::chrono::milliseconds{250});
+        assert(slow_source.finished());
+    }
+    std::filesystem::remove(slow_path);
 }

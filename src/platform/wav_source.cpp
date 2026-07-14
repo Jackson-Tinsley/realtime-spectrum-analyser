@@ -58,18 +58,17 @@ std::optional<std::string> WavSource::start(PublishBlock publish) {
     if (thread_.joinable()) {
         return "WAV source is already running";
     }
+    stop_requested_.store(false, std::memory_order_release);
     finished_.store(false, std::memory_order_release);
-    thread_ = std::jthread{[this, publish = std::move(publish)](
-                               const std::stop_token token) mutable {
-        run(token, std::move(publish));
+    thread_ = std::thread{[this, publish = std::move(publish)]() mutable {
+        run(std::move(publish));
     }};
     return std::nullopt;
 }
 
 void WavSource::request_stop() noexcept {
-    if (thread_.joinable()) {
-        thread_.request_stop();
-    }
+    stop_requested_.store(true, std::memory_order_release);
+    stop_condition_.notify_all();
 }
 
 void WavSource::join() {
@@ -86,7 +85,7 @@ bool WavSource::finished() const noexcept {
     return finished_.load(std::memory_order_acquire);
 }
 
-void WavSource::run(const std::stop_token stop_token, PublishBlock publish) {
+void WavSource::run(PublishBlock publish) {
     const auto bytes_per_frame = ma_get_bytes_per_frame(native_format_,
                                                          format_.channels);
     std::vector<std::uint8_t> encoded(AudioBlock::capacity * bytes_per_frame);
@@ -96,7 +95,7 @@ void WavSource::run(const std::stop_token stop_token, PublishBlock publish) {
     std::uint64_t sequence = 0;
     const auto started = std::chrono::steady_clock::now();
 
-    while (!stop_token.stop_requested()) {
+    while (!stop_requested_.load(std::memory_order_acquire)) {
         ma_uint64 frames_read = 0;
         const auto result = ma_decoder_read_pcm_frames(
             &decoder_, encoded.data(), AudioBlock::capacity, &frames_read);
@@ -112,7 +111,12 @@ void WavSource::run(const std::stop_token stop_token, PublishBlock publish) {
                                               std::chrono::duration<double>{
                                                   static_cast<double>(emitted_frames) /
                                                   format_.sample_rate});
-            std::this_thread::sleep_until(target);
+            std::unique_lock stop_lock{stop_mutex_};
+            if (stop_condition_.wait_until(stop_lock, target, [this] {
+                    return stop_requested_.load(std::memory_order_acquire);
+                })) {
+                break;
+            }
         }
         if (result == MA_AT_END || frames_read == 0) {
             break;

@@ -5,6 +5,8 @@
 #include <miniaudio.h>
 
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -22,14 +24,17 @@ public:
     [[nodiscard]] bool finished() const noexcept override;
 
 private:
-    void run(std::stop_token stop_token, PublishBlock publish);
+    void run(PublishBlock publish);
 
     std::string path_;
     ma_decoder decoder_{};
     AudioFormat format_{};
     ma_format native_format_{ma_format_unknown};
-    std::jthread thread_;
+    std::thread thread_;
+    std::atomic<bool> stop_requested_{false};
     std::atomic<bool> finished_{false};
+    std::mutex stop_mutex_;
+    std::condition_variable stop_condition_;
 };
 
 }  // namespace spectrum
