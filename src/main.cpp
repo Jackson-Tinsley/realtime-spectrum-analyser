@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Jackson Steele Tinsley
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "app/application.hpp"
 #include "display/sdl_spectrum_view.hpp"
 #include "platform/capture_source.hpp"

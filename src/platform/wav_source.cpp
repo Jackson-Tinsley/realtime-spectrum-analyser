@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Jackson Steele Tinsley
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "platform/wav_source.hpp"
 
 #include "spectrum/pcm_converter.hpp"

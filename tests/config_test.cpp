@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Jackson Steele Tinsley
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "spectrum/config.hpp"
 
 #include <cassert>
