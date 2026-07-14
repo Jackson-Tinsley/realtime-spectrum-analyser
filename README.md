@@ -44,18 +44,10 @@ Because the executable is not signed or notarized, macOS may block its first
 launch. If it does, use **System Settings > Privacy & Security > Open Anyway**
 after attempting to launch it.
 
-On 64-bit Windows, open PowerShell in the download directory and run:
-
-```powershell
-Expand-Archive .\realtime-spectrum-analyser-0.1.0-Windows-AMD64.zip `
-    -DestinationPath .\realtime-spectrum-analyser-0.1.0
-cd .\realtime-spectrum-analyser-0.1.0
-.\realtime-spectrum-analyser.exe --help
-```
-
-Windows SmartScreen may warn about the unsigned executable. The Windows build
-is compiled and tested automatically, but `v0.1.0` has not been manually tested
-on Windows hardware.
+Windows source compatibility is checked by automated Windows builds and tests,
+but `v0.1.0` does not include a prebuilt Windows archive because it has not been
+manually validated on Windows hardware. Windows users can follow the source
+build instructions below.
 
 ## Pipeline
 
@@ -169,6 +161,8 @@ latency imposed by the FFT observation window.
 - Live capture uses the default or explicitly selected input device; device
   selection is not available inside the display window.
 - Release archives are unsigned and do not include native installers.
+- Windows is covered by automated builds and tests, but a prebuilt Windows
+  archive is deferred until the application is manually validated there.
 
 ## Manual smoke tests
 

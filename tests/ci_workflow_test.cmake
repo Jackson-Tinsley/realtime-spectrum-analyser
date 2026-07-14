@@ -23,6 +23,7 @@ foreach(required_text IN ITEMS
     "ctest --test-dir build -C Release --output-on-failure"
     "cpack --config build/CPackConfig.cmake -C Release -B dist"
     "actions/upload-artifact@v7"
+    "if: runner.os != 'Windows'"
     "archive: false"
 )
     string(FIND "${workflow}" "${required_text}" match_position)

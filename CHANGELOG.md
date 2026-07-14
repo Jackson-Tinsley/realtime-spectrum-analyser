@@ -16,13 +16,13 @@ Initial public release.
 - Four-term Blackman-Harris windowing with 50 percent overlap.
 - Logarithmic 20 Hz to 20 kHz line graph with a -120 to 0 dBFS range.
 - Bounded lock-free queues that discard stale work to control latency.
-- Linux x86_64, universal macOS, and Windows x86_64 release archives.
-- Automated cross-platform builds, tests, and packaging checks.
+- Linux x86_64 and universal macOS release archives.
+- Automated Linux, macOS, and Windows builds, tests, and packaging checks.
 
 ### Known limitations
 
 - The display and FFT settings cannot be changed at runtime.
 - WAV playback cannot be paused, rewound, or seeked.
 - Release executables are unsigned and are distributed without installers.
-- The Windows archive is automatically built and tested but has not been
-  manually tested on Windows hardware.
+- Windows is automatically built and tested, but a prebuilt archive is deferred
+  until the application is manually validated on Windows hardware.
