@@ -10,12 +10,14 @@ endif()
 
 file(READ "${WORKFLOW_FILE}" workflow)
 foreach(required_text IN ITEMS
-    "ubuntu-latest"
+    "ubuntu-22.04"
     "macos-latest"
     "macos-universal"
     "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+    "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0"
     "-DSPECTRUM_PACKAGE_ARCHITECTURE=universal"
     "windows-latest"
+    "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
     "actions/checkout@v7"
     "cmake --build build --config Release --parallel"
     "ctest --test-dir build -C Release --output-on-failure"
