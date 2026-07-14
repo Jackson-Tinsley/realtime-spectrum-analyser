@@ -14,7 +14,7 @@ if(NOT install_result EQUAL 0)
     message(FATAL_ERROR "cmake --install failed with exit code ${install_result}")
 endif()
 
-foreach(required_file IN ITEMS "${EXECUTABLE_NAME}" README.md LICENSE)
+foreach(required_file IN ITEMS "${EXECUTABLE_NAME}" README.md LICENSE THIRD_PARTY_NOTICES.md)
     if(NOT EXISTS "${INSTALL_DIR}/${required_file}")
         message(FATAL_ERROR "package is missing ${required_file}")
     endif()

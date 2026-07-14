@@ -66,7 +66,7 @@ target_link_libraries(realtime-spectrum-analyser PRIVATE
 )
 
 install(TARGETS realtime-spectrum-analyser RUNTIME DESTINATION .)
-install(FILES README.md LICENSE DESTINATION .)
+install(FILES README.md LICENSE THIRD_PARTY_NOTICES.md DESTINATION .)
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
