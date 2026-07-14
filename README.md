@@ -24,7 +24,7 @@ latency or memory use to grow indefinitely.
 ## Requirements
 
 - CMake 3.24 or newer
-- A C++20 compiler: Visual Studio 2022, current Apple Clang, GCC, or Clang
+- A C++20 compiler: Visual Studio 2022, Apple Clang 14 or newer, GCC, or Clang
 - Git for the pinned CMake dependency downloads
 
 Linux additionally needs desktop development headers used to compile SDL3. On
