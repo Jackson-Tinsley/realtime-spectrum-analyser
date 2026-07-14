@@ -61,36 +61,38 @@ int main() {
     using namespace spectrum;
     const auto path = write_test_wav(
         "realtime-spectrum-analyser-test.wav", 44100, 4410);
-    WavSource source{path.string()};
-    assert(source.format().sample_rate == 44100);
-    assert(source.format().channels == 2);
-    assert(source.format().encoding == SampleEncoding::Signed16);
+    {
+        WavSource source{path.string()};
+        assert(source.format().sample_rate == 44100);
+        assert(source.format().channels == 2);
+        assert(source.format().encoding == SampleEncoding::Signed16);
 
-    std::mutex mutex;
-    std::vector<AudioBlock> blocks;
-    const auto started = std::chrono::steady_clock::now();
-    const auto error = source.start([&](const AudioBlock& block) {
-        std::scoped_lock lock{mutex};
-        blocks.push_back(block);
-    });
-    assert(!error.has_value());
-    source.join();
-    const auto elapsed = std::chrono::steady_clock::now() - started;
+        std::mutex mutex;
+        std::vector<AudioBlock> blocks;
+        const auto started = std::chrono::steady_clock::now();
+        const auto error = source.start([&](const AudioBlock& block) {
+            std::scoped_lock lock{mutex};
+            blocks.push_back(block);
+        });
+        assert(!error.has_value());
+        source.join();
+        const auto elapsed = std::chrono::steady_clock::now() - started;
 
-    std::size_t samples = 0;
-    std::uint64_t expected_sequence = 0;
-    for (const auto& block : blocks) {
-        assert(block.sequence == expected_sequence++);
-        samples += block.size;
-        for (std::size_t index = 0; index < block.size; ++index) {
-            assert(std::abs(block.samples[index] - 2000.0F / 32768.0F) <
-                   1.0e-6F);
+        std::size_t samples = 0;
+        std::uint64_t expected_sequence = 0;
+        for (const auto& block : blocks) {
+            assert(block.sequence == expected_sequence++);
+            samples += block.size;
+            for (std::size_t index = 0; index < block.size; ++index) {
+                assert(std::abs(block.samples[index] - 2000.0F / 32768.0F) <
+                       1.0e-6F);
+            }
         }
+        assert(samples == 4410);
+        assert(elapsed >= std::chrono::milliseconds{80});
+        assert(elapsed < std::chrono::milliseconds{500});
+        assert(source.finished());
     }
-    assert(samples == 4410);
-    assert(elapsed >= std::chrono::milliseconds{80});
-    assert(elapsed < std::chrono::milliseconds{500});
-    assert(source.finished());
     std::filesystem::remove(path);
 
     const auto slow_path = write_test_wav(
