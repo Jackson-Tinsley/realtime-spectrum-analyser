@@ -12,6 +12,9 @@ file(READ "${WORKFLOW_FILE}" workflow)
 foreach(required_text IN ITEMS
     "ubuntu-latest"
     "macos-latest"
+    "macos-universal"
+    "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+    "-DSPECTRUM_PACKAGE_ARCHITECTURE=universal"
     "windows-latest"
     "actions/checkout@v7"
     "cmake --build build --config Release --parallel"
