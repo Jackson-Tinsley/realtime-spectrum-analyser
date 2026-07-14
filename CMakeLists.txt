@@ -65,6 +65,23 @@ target_link_libraries(realtime-spectrum-analyser PRIVATE
     miniaudio
 )
 
+install(TARGETS realtime-spectrum-analyser RUNTIME DESTINATION .)
+install(FILES README.md LICENSE DESTINATION .)
+
+if(WIN32)
+    set(CPACK_GENERATOR ZIP)
+else()
+    set(CPACK_GENERATOR TGZ)
+endif()
+set(CPACK_PACKAGE_NAME "realtime-spectrum-analyser")
+set(CPACK_PACKAGE_VENDOR "Jackson Steele Tinsley")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_FILE_NAME
+    "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
+)
+set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)
+include(CPack)
+
 if(BUILD_TESTING)
     add_executable(config_test tests/config_test.cpp)
     target_link_libraries(config_test PRIVATE spectrum_core)
@@ -121,4 +138,13 @@ if(BUILD_TESTING)
     target_include_directories(application_test PRIVATE include src)
     target_link_libraries(application_test PRIVATE spectrum_app)
     add_test(NAME application_test COMMAND application_test)
+
+    add_test(
+        NAME package_layout_test
+        COMMAND ${CMAKE_COMMAND}
+                -DBUILD_DIR=${CMAKE_BINARY_DIR}
+                -DINSTALL_DIR=${CMAKE_BINARY_DIR}/package-layout
+                -DEXECUTABLE_NAME=realtime-spectrum-analyser${CMAKE_EXECUTABLE_SUFFIX}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/package_layout_test.cmake
+    )
 endif()

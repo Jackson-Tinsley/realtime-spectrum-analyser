@@ -15,6 +15,9 @@ build-*/
 dist/
 target/
 coverage/
+realtime-spectrum-analyser-*.tar.gz
+realtime-spectrum-analyser-*.zip
+_CPack_Packages/
 
 # Caches and temporary files
 .cache/
