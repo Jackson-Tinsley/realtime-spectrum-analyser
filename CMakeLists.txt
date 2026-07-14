@@ -147,4 +147,11 @@ if(BUILD_TESTING)
                 -DEXECUTABLE_NAME=realtime-spectrum-analyser${CMAKE_EXECUTABLE_SUFFIX}
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/package_layout_test.cmake
     )
+
+    add_test(
+        NAME ci_workflow_test
+        COMMAND ${CMAKE_COMMAND}
+                -DWORKFLOW_FILE=${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows/build.yml
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/ci_workflow_test.cmake
+    )
 endif()
