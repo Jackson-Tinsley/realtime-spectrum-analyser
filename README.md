@@ -10,6 +10,53 @@ Blackman-Harris windowing, radix-2 FFT calculation, dBFS calibration, overlap,
 and logarithmic graph mapping. miniaudio 0.11.25 handles audio devices and WAV
 decoding; SDL 3.4.10 handles the native window and line renderer.
 
+## Download and run
+
+Download the archive for your operating system from the GitHub release's
+**Assets** section. The `v0.1.0` executables are unsigned, so the operating
+system may ask you to confirm that you trust the application.
+
+On 64-bit Linux, extract the archive and launch from a terminal:
+
+```bash
+mkdir realtime-spectrum-analyser-0.1.0
+tar -xzf realtime-spectrum-analyser-0.1.0-Linux-x86_64.tar.gz \
+    -C realtime-spectrum-analyser-0.1.0
+cd realtime-spectrum-analyser-0.1.0
+./realtime-spectrum-analyser --help
+```
+
+The Linux build requires a glibc-based desktop with X11 or Wayland and an ALSA
+or PulseAudio-compatible input. It is built on Ubuntu 22.04 for compatibility
+with that release and newer distributions.
+
+On macOS 13 or newer, extract the universal Intel/Apple Silicon archive:
+
+```bash
+mkdir realtime-spectrum-analyser-0.1.0
+tar -xzf realtime-spectrum-analyser-0.1.0-Darwin-universal.tar.gz \
+    -C realtime-spectrum-analyser-0.1.0
+cd realtime-spectrum-analyser-0.1.0
+./realtime-spectrum-analyser --help
+```
+
+Because the executable is not signed or notarized, macOS may block its first
+launch. If it does, use **System Settings > Privacy & Security > Open Anyway**
+after attempting to launch it.
+
+On 64-bit Windows, open PowerShell in the download directory and run:
+
+```powershell
+Expand-Archive .\realtime-spectrum-analyser-0.1.0-Windows-AMD64.zip `
+    -DestinationPath .\realtime-spectrum-analyser-0.1.0
+cd .\realtime-spectrum-analyser-0.1.0
+.\realtime-spectrum-analyser.exe --help
+```
+
+Windows SmartScreen may warn about the unsigned executable. The Windows build
+is compiled and tested automatically, but `v0.1.0` has not been manually tested
+on Windows hardware.
+
 ## Pipeline
 
 ```text
@@ -21,7 +68,7 @@ fixed-size stack storage, never waits for another stage, and never allocates.
 Both queues have fixed capacities and discard stale work rather than allowing
 latency or memory use to grow indefinitely.
 
-## Requirements
+## Build requirements
 
 - CMake 3.24 or newer
 - A C++20 compiler: Visual Studio 2022, Apple Clang 14 or newer, GCC, or Clang
@@ -71,6 +118,15 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\realtime-spectrum-analyser.exe --help
 ```
 
+To generate a release archive after a successful Release build:
+
+```bash
+cpack --config build/CPackConfig.cmake -C Release -B dist
+```
+
+The archive is written to `dist/` and includes the executable, README, GPL
+license, and third-party notices.
+
 ## Usage
 
 ```text
@@ -102,6 +158,18 @@ mixing, and FFT butterflies can then use one representation without repeated
 format branches or integer rounding. This conversion is tiny compared with the
 latency imposed by the FFT observation window.
 
+## Current limitations
+
+- The display is a fixed logarithmic line graph; there are no runtime display
+  controls yet.
+- FFT size is configured on the command line and cannot be changed while the
+  application is running.
+- WAV input is analysed in real time but cannot yet be paused, rewound, or
+  seeked.
+- Live capture uses the default or explicitly selected input device; device
+  selection is not available inside the display window.
+- Release archives are unsigned and do not include native installers.
+
 ## Manual smoke tests
 
 For each supported operating system:
@@ -128,4 +196,5 @@ Copyright (C) 2026 Jackson Steele Tinsley
 
 This project is free software licensed under the GNU General Public License,
 version 3 or (at your option) any later version. See [LICENSE](LICENSE) for the
-complete license terms.
+complete license terms. SDL3 and miniaudio retain their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
